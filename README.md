@@ -19,4 +19,4 @@ Example middleware: `examples/next-app-router/middleware.ts`.
 | Rate limit | In-memory sliding window |
 | Audit chain | Append-only hashes |
 
-MIT · Hire: https://github.com/marchikx/marchikx/issues/new?template=hire.md
+MIT. Questions and bug reports: [open an issue](https://github.com/marchikx/nextjs-security-kit/issues).
