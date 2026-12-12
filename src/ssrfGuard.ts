@@ -90,7 +90,8 @@ function isBlockedIpv6(groups: number[]): boolean {
 }
 
 function hostnameBlocked(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[/, "").replace(/\]$/, "");
+  // "localhost." and "localhost" are the same DNS name, so trailing dots are dropped first.
+  const host = hostname.toLowerCase().replace(/^\[/, "").replace(/\]$/, "").replace(/\.+$/, "");
   if (BLOCKED_HOSTNAMES.has(host) || METADATA_HOSTS.has(host)) {
     return true;
   }
