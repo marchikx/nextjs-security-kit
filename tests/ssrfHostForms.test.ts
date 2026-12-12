@@ -17,6 +17,10 @@ describe("ssrfGuard: host spellings the URL parser rewrites", () => {
     "http://[fec0::1]/", // deprecated site-local
     "http://[ff02::1]/", // multicast
     "http://[2001:db8::1]/", // documentation range
+    "http://localhost./", // a trailing dot is the same name in DNS
+    "http://metadata.google.internal./computeMetadata/v1/",
+    "http://LOCALHOST../",
+    "http://foo.localhost./",
   ])("refuses %s", (url) => {
     expect(isAllowedUrl(url)).toBe(false);
   });
