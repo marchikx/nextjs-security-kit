@@ -37,6 +37,7 @@ function isPrivateIpv4(octets: number[]): boolean {
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT / shared address space
+  if (a >= 224) return true; // multicast and reserved
   return false;
 }
 
@@ -70,20 +71,21 @@ function parseIpv6(host: string): number[] | null {
   return fill < 1 ? null : [...head, ...new Array<number>(fill).fill(0), ...tail];
 }
 
+/**
+ * Allowlist, not blocklist: an IPv6 literal passes only if it is global unicast (2000::/3)
+ * outside the ranges that tunnel to or document other addresses, or an IPv4-mapped public
+ * address. Everything else (loopback, ::/96, NAT64, unique/site/link-local, multicast) is refused.
+ */
 function isBlockedIpv6(groups: number[]): boolean {
-  const first = groups[0];
-  if (groups.slice(0, 7).every((g) => g === 0) && groups[7] <= 1) {
-    return true; // :: and ::1
-  }
-  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
-  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-  // ::ffff:a.b.c.d (IPv4-mapped) and 64:ff9b::a.b.c.d (NAT64) reach the embedded IPv4 address.
+  const [first, second] = groups;
   const mapped = groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
-  const nat64 = first === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0);
-  if (mapped || nat64) {
+  if (mapped) {
     const [hi, lo] = [groups[6], groups[7]];
     return isPrivateIpv4([hi >> 8, hi & 0xff, lo >> 8, lo & 0xff]);
   }
+  if ((first & 0xe000) !== 0x2000) return true; // not global unicast
+  if (first === 0x2002) return true; // 6to4: wraps an IPv4 address
+  if (first === 0x2001 && (second === 0 || second === 0x0db8)) return true; // Teredo, documentation
   return false;
 }
 
@@ -99,8 +101,11 @@ function hostnameBlocked(hostname: string): boolean {
   if (v4) {
     return isPrivateIpv4(v4);
   }
-  const v6 = parseIpv6(host);
-  return v6 ? isBlockedIpv6(v6) : false;
+  if (host.includes(":")) {
+    const v6 = parseIpv6(host);
+    return v6 ? isBlockedIpv6(v6) : true; // an IPv6 literal we cannot read is refused
+  }
+  return false;
 }
 
 export type SsrfGuardResult =

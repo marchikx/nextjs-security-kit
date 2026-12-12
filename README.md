@@ -21,7 +21,7 @@ Example middleware: `examples/next-app-router/middleware.ts`.
 
 ## What the SSRF check does not cover
 
-`ssrfGuard` looks only at the URL text: private and link-local IPv4/IPv6 literals (including IPv4-mapped and NAT64 forms), `localhost`, `.local` and cloud metadata hosts. It does not resolve DNS, so a public name that points at `10.0.0.5`, or one that changes its answer between the check and the request (DNS rebinding), gets through. It also does not see redirects. When the URL comes from a user:
+`ssrfGuard` looks only at the URL text: private, link-local and multicast IPv4 literals; IPv6 literals other than global unicast (so IPv4-mapped private, NAT64, 6to4 and Teredo forms are refused too), `localhost`, `.local` and cloud metadata hosts. It does not resolve DNS, so a public name that points at `10.0.0.5`, or one that changes its answer between the check and the request (DNS rebinding), gets through. It also does not see redirects. When the URL comes from a user:
 
 - fetch with `redirect: "manual"` and run the guard again on every `Location`;
 - for full protection, resolve the name yourself, check the resolved address, and connect to that address (or send egress through a proxy that only allows public addresses).
