@@ -40,23 +40,49 @@ function isPrivateIpv4(octets: number[]): boolean {
   return false;
 }
 
-function isBlockedIpv6(host: string): boolean {
-  const h = host.toLowerCase();
-  if (h === "::1" || h === "::") {
-    return true;
+/** Expands an IPv6 literal (as new URL() prints it) into eight 16-bit groups. */
+function parseIpv6(host: string): number[] | null {
+  if (!host.includes(":")) {
+    return null;
   }
-  if (h.startsWith("fc") || h.startsWith("fd")) {
-    return true;
+  const halves = host.split("::");
+  if (halves.length > 2) {
+    return null;
   }
-  if (h.startsWith("fe80:")) {
-    return true;
-  }
-  if (h.startsWith("::ffff:")) {
-    const v4 = h.slice("::ffff:".length);
-    const mapped = parseIpv4(v4);
-    if (mapped) {
-      return isPrivateIpv4(mapped);
+  const toGroups = (part: string): number[] | null => {
+    if (part === "") return [];
+    const out: number[] = [];
+    for (const g of part.split(":")) {
+      if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+      out.push(parseInt(g, 16));
     }
+    return out;
+  };
+  const head = toGroups(halves[0]);
+  const tail = halves.length === 2 ? toGroups(halves[1]) : [];
+  if (!head || !tail) {
+    return null;
+  }
+  if (halves.length === 1) {
+    return head.length === 8 ? head : null;
+  }
+  const fill = 8 - head.length - tail.length;
+  return fill < 1 ? null : [...head, ...new Array<number>(fill).fill(0), ...tail];
+}
+
+function isBlockedIpv6(groups: number[]): boolean {
+  const first = groups[0];
+  if (groups.slice(0, 7).every((g) => g === 0) && groups[7] <= 1) {
+    return true; // :: and ::1
+  }
+  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
+  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  // ::ffff:a.b.c.d (IPv4-mapped) and 64:ff9b::a.b.c.d (NAT64) reach the embedded IPv4 address.
+  const mapped = groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  const nat64 = first === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0);
+  if (mapped || nat64) {
+    const [hi, lo] = [groups[6], groups[7]];
+    return isPrivateIpv4([hi >> 8, hi & 0xff, lo >> 8, lo & 0xff]);
   }
   return false;
 }
@@ -73,7 +99,8 @@ function hostnameBlocked(hostname: string): boolean {
   if (v4) {
     return isPrivateIpv4(v4);
   }
-  return isBlockedIpv6(host);
+  const v6 = parseIpv6(host);
+  return v6 ? isBlockedIpv6(v6) : false;
 }
 
 export type SsrfGuardResult =
