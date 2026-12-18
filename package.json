@@ -1,6 +1,6 @@
 {
   "name": "nextjs-security-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CSRF, SSRF, rate-limit, audit-chain, and RBAC helpers for Next.js route handlers",
   "keywords": [
     "nextjs",
