@@ -2,23 +2,55 @@
   "name": "nextjs-security-kit",
   "version": "1.0.0",
   "description": "CSRF, SSRF, rate-limit, audit-chain, and RBAC helpers for Next.js route handlers",
+  "keywords": [
+    "nextjs",
+    "security",
+    "csrf",
+    "ssrf",
+    "rate-limit",
+    "rbac",
+    "audit-log"
+  ],
+  "homepage": "https://github.com/marchikx/nextjs-security-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marchikx/nextjs-security-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marchikx/nextjs-security-kit.git"
+  },
+  "license": "MIT",
+  "author": "Andrii Marchuk (https://github.com/marchikx)",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "build": "tsc",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run verify && npm run build && node scripts/check-pack.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run test"
   },
-  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2",
