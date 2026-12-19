@@ -1,6 +1,10 @@
 # nextjs-security-kit — copy-paste security primitives
 
-[![CI](https://github.com/marchikx/nextjs-security-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/marchikx/nextjs-security-kit/actions/workflows/ci.yml)
+[![CI](https://github.com/marchikx/nextjs-security-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/marchikx/nextjs-security-kit/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/nextjs-security-kit.svg)](https://www.npmjs.com/package/nextjs-security-kit)
+
+```bash
+npm install nextjs-security-kit
+```
 
 Not a framework. Tiny helpers for CSRF (with TTL), SSRF URL checks, rate limit, audit hash chain, RBAC, PII redaction — testable without spinning Next.
 
